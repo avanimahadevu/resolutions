@@ -71,7 +71,7 @@ def daily_streaks(checkins, resolution, today):
     current = 0
     last_streak = 0
     last_date = ""
-    count=0
+
 
     yesterday = str(date.fromisoformat(today) - timedelta(days=1))#!!!!!
     new_checkins = []
@@ -80,32 +80,104 @@ def daily_streaks(checkins, resolution, today):
         new_checkins.append(c)
 
     new_checkins.sort()
-
+    previous_checkin = None
     for c in new_checkins:
-        if c[1] == resolution:
+        if c[1] == resolution and c[0] != previous_checkin and c[0] <= today:
             current_date = date.fromisoformat(c[0])
-
-            if previous_date is not None and current_date == previous_date + timedelta(days=1) and missed_date>1:
+            if previous_date is not None and current_date == previous_date + timedelta(days=1):
                 streak += 1
             else:
                 streak = 1
-            if previous_date is not None:
-                missed_date = previous_date + timedelta(days=1)
-                while missed_date < current_date:
-                    missed_date = previous_date + timedelta(days=1)
-                    
-        
-
             if streak > longest:
                 longest = streak
 
-            last_date = c[0]#Saves the date of the current check-in.
+            last_date = c[0]
             last_streak = streak
             previous_date = current_date
-
+            previous_checkin = c[0]
 
     if last_date == today or last_date == yesterday:
         current = last_streak
 
+    return (longest, current)
+
+def freeze_streaks(checkins, resolution, today):
+    streak = 0
+    previous_date = None
+    longest = 0
+    current = 0
+    last_streak = 0
+    last_date = ""
+    freeze_months = []
+    yesterday_frozen = False
+    yesterday = str(date.fromisoformat(today) - timedelta(days=1))
+    new_checkins = []
+
+    for c in checkins:
+        new_checkins.append(c)
+
+    new_checkins.sort()
+
+    previous_checkin = None
+
+    for c in new_checkins:
+        if c[1] == resolution and c[0] != previous_checkin and c[0] <= today:
+            current_date = date.fromisoformat(c[0])
+
+            if previous_date is not None:
+                missed_date = previous_date + timedelta(days=1)
+
+                while missed_date < current_date:
+                    month = (missed_date.year, missed_date.month)
+
+                    if month not in freeze_months:
+                        freeze_months.append(month)
+                        if missed_date == date.fromisoformat(yesterday):
+                            yesterday_frozen = True
+                        
+                    else:
+                        streak = 0
+                    
+
+                    missed_date += timedelta(days=1)
+
+            streak += 1
+
+            if streak > longest:
+                longest = streak
+
+    
+
+                
+        
+                    
+        
+
+        
+
+            last_date = c[0]#Saves the date of the current check-in.
+            last_streak = streak
+            previous_date = current_date
+            previous_checkin = c[0]
+    if previous_date is not None:
+        missed_date = previous_date + timedelta(days=1)
+
+        while missed_date < date.fromisoformat(today):
+            month = (missed_date.year, missed_date.month)
+
+            if month not in freeze_months:
+                freeze_months.append(month)
+                if missed_date == date.fromisoformat(yesterday):
+                    yesterday_frozen = True
+            else:
+                streak = 0
+
+            missed_date += timedelta(days=1)
+
+    if last_date == today or last_date == yesterday or yesterday_frozen:
+        current = last_streak
 
     return (longest, current)
+
+
+            
